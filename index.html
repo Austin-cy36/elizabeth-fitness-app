@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Elizabeth · 營養師 + 健身教練</title>
+  <meta name="description" content="1912 哥倫比亞風格的飲食監控（熱量／蛋白質／脂肪／碳水）＋ 力量訓練日誌，內建 AI 營養師兼健身教練 Elizabeth。">
+  <meta name="theme-color" content="#14213d">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Elizabeth">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Noto+Serif+TC:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="app">
+
+  <!-- ==================== 對話 ==================== -->
+  <section class="page active" id="page-chat">
+    <header class="page-header chat-head">
+      <img class="chat-avatar" src="icons/icon-192.png" alt="Elizabeth" width="48" height="48">
+      <div class="chat-head-text">
+        <div class="chat-title">Elizabeth</div>
+        <div class="chat-sub">營養師 · 健身教練 · 哥倫比亞</div>
+      </div>
+      <button class="ghost-btn settings-btn" id="settings-btn" type="button" aria-label="設定">⚙</button>
+    </header>
+    <p class="offline-note" id="offline-note" hidden>未填 API Key：而家係離線模式。去右上角 ⚙ 填返，我會聰明好多。</p>
+    <div class="chat-log" id="chat-log"></div>
+    <div class="chat-chips" id="chat-chips"></div>
+    <div class="chat-bar">
+      <input class="chat-input" id="chat-input" type="text" placeholder="同 Elizabeth 講嘢…" autocomplete="off" enterkeyhint="send">
+      <button class="send-btn" id="chat-send" type="button">傳送</button>
+    </div>
+  </section>
+  <!-- ==================== 飲食 ==================== -->
+  <section class="page" id="page-nutrition">
+    <header class="page-header">
+      <div class="datebar" data-datebar="nutrition">
+        <button class="datebar-btn" type="button" data-step="-1" aria-label="前一日">‹</button>
+        <div class="datebar-mid">
+          <div class="datebar-rel">今日</div>
+          <div class="datebar-date"></div>
+        </div>
+        <button class="datebar-btn" type="button" data-step="1" aria-label="後一日">›</button>
+        <button class="datebar-today" type="button" hidden>返今日</button>
+      </div>
+    </header>
+    <div class="page-body">
+      <div class="ebz-bar">
+        <img class="avatar" src="icons/icon-192.png" alt="Elizabeth" width="36" height="36">
+        <div class="bubble" id="diet-bubble"></div>
+      </div>
+
+      <div class="stats">
+        <div class="stat" data-macro="kcal">
+          <div class="stat-top">
+            <span class="stat-label">熱量</span>
+            <span class="stat-value">
+              <span class="num" id="kcal-done">0</span>
+              <span class="slash">/</span>
+              <span class="goal editable" id="kcal-goal" data-goal="kcal" role="button" tabindex="0" title="點擊改目標">1800</span>
+              <span class="unit">kcal</span>
+            </span>
+          </div>
+          <div class="bar"><div class="bar-fill kcal" id="kcal-fill"></div></div>
+        </div>
+
+        <div class="stat" data-macro="protein">
+          <div class="stat-top">
+            <span class="stat-label">蛋白質</span>
+            <span class="stat-value">
+              <span class="num" id="protein-done">0</span>
+              <span class="slash">/</span>
+              <span class="goal editable" id="protein-goal" data-goal="protein" role="button" tabindex="0" title="點擊改目標">120</span>
+              <span class="unit">g</span>
+            </span>
+          </div>
+          <div class="bar"><div class="bar-fill protein" id="protein-fill"></div></div>
+        </div>
+
+        <div class="stat" data-macro="fat">
+          <div class="stat-top">
+            <span class="stat-label">脂肪</span>
+            <span class="stat-value">
+              <span class="num" id="fat-done">0</span>
+              <span class="slash">/</span>
+              <span class="goal editable" id="fat-goal" data-goal="fat" role="button" tabindex="0" title="點擊改目標">55</span>
+              <span class="unit">g</span>
+            </span>
+          </div>
+          <div class="bar"><div class="bar-fill fat" id="fat-fill"></div></div>
+        </div>
+
+        <div class="stat" data-macro="carbs">
+          <div class="stat-top">
+            <span class="stat-label">碳水</span>
+            <span class="stat-value">
+              <span class="num" id="carbs-done">0</span>
+              <span class="slash">/</span>
+              <span class="goal editable" id="carbs-goal" data-goal="carbs" role="button" tabindex="0" title="點擊改目標">200</span>
+              <span class="unit">g</span>
+            </span>
+          </div>
+          <div class="bar"><div class="bar-fill carbs" id="carbs-fill"></div></div>
+        </div>
+      </div>
+
+      <div class="meal-bar">
+        <input class="meal-input" id="meal-input" type="text" placeholder="食咗咩？例如：雞胸肉 150g + 白飯一碗" autocomplete="off" enterkeyhint="done">
+        <button class="send-btn" id="meal-send" type="button">記錄</button>
+      </div>
+
+      <div class="section-head">
+        <div class="section-title" id="diet-title">今日嘅飲食紀錄</div>
+        <div class="count" id="diet-count">0 項</div>
+      </div>
+      <p class="hint">點任何一個數字都可以直接改；頂部目標數字點一下就可以改（同 ⚙ 設定同步）。</p>
+      <div class="card-list" id="diet-list"></div>
+    </div>
+  </section>
+
+  <!-- ==================== 訓練 ==================== -->
+  <section class="page" id="page-workout">
+    <header class="page-header">
+      <div class="datebar" data-datebar="workout">
+        <button class="datebar-btn" type="button" data-step="-1" aria-label="前一日">‹</button>
+        <div class="datebar-mid">
+          <div class="datebar-rel">今日</div>
+          <div class="datebar-date"></div>
+        </div>
+        <button class="datebar-btn" type="button" data-step="1" aria-label="後一日">›</button>
+        <button class="datebar-today" type="button" hidden>返今日</button>
+      </div>
+      <div class="seg" id="workout-view-switch" role="tablist" aria-label="訓練頁分頁">
+        <button class="seg-btn active" type="button" data-view="menu">今日菜單</button>
+        <button class="seg-btn" type="button" data-view="library">動作庫</button>
+      </div>
+    </header>
+
+    <div class="page-body" id="workout-body">
+      <!-- 今日菜單 -->
+      <div class="view" id="view-menu">
+        <div class="theme-card" id="theme-card">
+          <div class="theme-head">
+            <div class="theme-day" id="theme-day">第一日</div>
+            <div class="theme-title" id="theme-title">上肢推 · 胸 / 肩 / 三頭</div>
+          </div>
+          <p class="theme-tip" id="theme-tip"></p>
+          <div class="theme-progress">
+            <div class="bar-slim"><div class="bar-fill" id="theme-fill"></div></div>
+            <span class="theme-count" id="theme-count">0 / 0 組</span>
+          </div>
+          <button class="menu-btn" type="button" id="menu-open">更換菜單</button>
+        </div>
+
+        <div class="ex-list" id="ex-list"></div>
+        <p class="hint" id="workout-hint"></p>
+        <button class="add-ex-btn" type="button" id="open-picker">＋ 由動作庫加入動作</button>
+      </div>
+
+      <!-- 動作庫 -->
+      <div class="view" id="view-library" hidden>
+        <div class="lib-search">
+          <input class="lib-search-input" id="lib-search" type="search" placeholder="搜尋動作（中／英：臀、row、三頭…）" autocomplete="off">
+        </div>
+        <div class="lib-chips" id="lib-chips"></div>
+        <p class="lib-count" id="lib-count"></p>
+        <div class="lib-list" id="lib-list"></div>
+        <p class="hint">動作圖片放喺 <code>exercises/&lt;id&gt;.gif</code>（後備 .png），未有圖會顯示佔位框。</p>
+      </div>
+    </div>
+
+    <!-- 組間休息倒數 -->
+    <div class="timer-bar" id="timer-bar">
+      <div class="timer-left">
+        <div class="timer-label" id="timer-label">組間休息</div>
+        <div class="timer-display" id="timer-display">01:30</div>
+      </div>
+      <div class="timer-btns">
+        <button class="chip" type="button" data-rest="60">60 秒</button>
+        <button class="chip" type="button" data-rest="90">90 秒</button>
+        <button class="chip" type="button" data-rest="120">120 秒</button>
+        <button class="chip chip-stop" type="button" id="timer-stop">停</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 底部導航 ==================== -->
+  <nav class="tabbar" id="tabbar" aria-label="主導航">
+    <button class="tab active" type="button" data-tab="chat" aria-current="page">
+      <span class="tab-icon">✧</span>
+      <span class="tab-text">對話</span>
+    </button>
+    <button class="tab" type="button" data-tab="nutrition">
+      <span class="tab-icon">❖</span>
+      <span class="tab-text">飲食</span>
+    </button>
+    <button class="tab" type="button" data-tab="workout">
+      <span class="tab-icon">⚔</span>
+      <span class="tab-text">訓練</span>
+    </button>
+  </nav>
+</div>
+
+<!-- ==================== 設定彈窗 ==================== -->
+<div class="modal" id="settings-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div class="modal-title" id="settings-title">設定</div>
+      <button class="modal-close" type="button" data-settings-close aria-label="關閉">✕</button>
+    </div>
+
+    <div class="field">
+      <label class="field-label" for="api-key-input">DeepSeek API Key</label>
+      <input class="field-input" id="api-key-input" type="password" placeholder="sk-…" autocomplete="off" spellcheck="false">
+      <p class="field-hint">只會存喺你呢部機嘅 localStorage（鍵名 elizabeth.settings），唔會上傳去其他地方。唔填都可以用，不過會變離線模式（用食物庫估算）。</p>
+    </div>
+
+    <div class="field">
+      <label class="field-label" for="model-input">模型</label>
+      <input class="field-input" id="model-input" type="text" value="deepseek-chat" autocomplete="off" spellcheck="false">
+      <p class="field-hint">一般用 deepseek-chat 就夠。</p>
+    </div>
+
+    <div class="field">
+      <div class="field-label">每日營養目標</div>
+      <div class="goal-grid">
+        <label class="goal-field">
+          <span>熱量 kcal</span>
+          <input class="field-input" id="goal-kcal-input" type="number" min="500" step="50" inputmode="numeric">
+        </label>
+        <label class="goal-field">
+          <span>蛋白質 g</span>
+          <input class="field-input" id="goal-protein-input" type="number" min="1" step="5" inputmode="numeric">
+        </label>
+        <label class="goal-field">
+          <span>脂肪 g</span>
+          <input class="field-input" id="goal-fat-input" type="number" min="1" step="5" inputmode="numeric">
+        </label>
+        <label class="goal-field">
+          <span>碳水 g</span>
+          <input class="field-input" id="goal-carbs-input" type="number" min="1" step="10" inputmode="numeric">
+        </label>
+      </div>
+      <p class="field-hint">預設 1800 / 120 / 55 / 200。儲存後飲食頁頂部會即時更新。</p>
+    </div>
+
+    <p class="settings-status" id="settings-status" hidden></p>
+
+    <div class="modal-actions">
+      <button class="mini-btn" type="button" id="settings-test">測試連線</button>
+      <button class="mini-btn" type="button" id="settings-clear">清除 Key</button>
+      <button class="mini-btn primary" type="button" id="settings-save">儲存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 更換菜單彈窗 ==================== -->
+<div class="modal" id="menu-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="menu-title">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div class="modal-title" id="menu-title">今日想練邊一套？</div>
+      <button class="modal-close" type="button" data-menu-close aria-label="關閉">✕</button>
+    </div>
+    <div class="menu-list" id="menu-list"></div>
+    <p class="field-hint">右膝內側有舊患：跳躍、跑步、波比跳、深蹲衝擊，我一律唔會排比你。</p>
+  </div>
+</div>
+
+<!-- ==================== 揀選動作彈窗 ==================== -->
+<div class="modal" id="picker-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="picker-title">
+  <div class="modal-card picker-card">
+    <div class="modal-head">
+      <div class="modal-title" id="picker-title">由動作庫加入動作</div>
+      <button class="modal-close" type="button" data-picker-close aria-label="關閉">✕</button>
+    </div>
+    <p class="field-hint" id="picker-hint"></p>
+    <div class="lib-search">
+      <input class="lib-search-input" id="picker-search" type="search" placeholder="搜尋動作（中／英）" autocomplete="off">
+    </div>
+    <div class="lib-chips" id="picker-chips"></div>
+    <p class="lib-count" id="picker-count"></p>
+    <div class="lib-list picker-list" id="picker-list"></div>
+  </div>
+</div>
+<!-- ==================== 教學彈窗 ==================== -->
+<div class="modal" id="guide-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="guide-title">
+  <div class="modal-card guide-card">
+    <div class="modal-head">
+      <div class="modal-title" id="guide-title">動作教學</div>
+      <button class="modal-close" type="button" data-guide-close aria-label="關閉">✕</button>
+    </div>
+
+    <div class="guide-media" id="guide-media"></div>
+
+    <div class="guide-tags">
+      <span class="guide-tag" id="guide-bodypart">胸</span>
+      <span class="guide-tag" id="guide-equipment">啞鈴</span>
+      <span class="guide-tag knee" id="guide-knee" hidden>護膝友好</span>
+    </div>
+
+    <div class="guide-target" id="guide-target"></div>
+
+    <div class="guide-sec">
+      <div class="guide-sec-title">標準動作</div>
+      <ol class="guide-steps" id="guide-steps"></ol>
+    </div>
+
+    <div class="guide-sec">
+      <div class="guide-sec-title">呼吸節奏</div>
+      <p class="guide-breath" id="guide-breath"></p>
+    </div>
+
+    <div class="guide-sec">
+      <div class="guide-sec-title">注意要項 · 護膝提醒</div>
+      <ul class="guide-notes" id="guide-notes"></ul>
+    </div>
+
+    <div class="guide-foot">
+      圖片檔名：<code id="guide-file">glute-bridge.gif</code>（放入 <code>exercises/</code> 就會自動顯示）
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite">
+  <span class="toast-orn">❖</span>
+  <span id="toast-text"></span>
+</div>
+
+<script src="js/storage.js"></script>
+<script src="js/elizabeth.js"></script>
+<script src="js/api.js"></script>
+<script src="js/settings.js"></script>
+<script src="js/datebar.js"></script>
+<script src="js/exercises.js"></script>
+<script src="js/guide.js"></script>
+<script src="js/library.js"></script>
+<script src="js/nutrition.js"></script>
+<script src="js/workout.js"></script>
+<script src="js/chat.js"></script>
+<script src="js/app.js"></script>
+<script src="js/pwa.js"></script>
+</body>
+</html>

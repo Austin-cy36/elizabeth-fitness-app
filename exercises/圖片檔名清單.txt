@@ -1,0 +1,71 @@
+﻿Elizabeth Fitness App — 動作教學圖片檔名清單
+================================================
+
+將 GIF 或 PNG 放入呢個 exercises/ 資料夾，檔名要完全一樣（細楷英文 + 連字號）。
+App 會先試 <檔名>.gif，再試 <檔名>.png；兩樣都冇就會顯示復古佔位框（唔會破圖）。
+總數：48 個動作。
+
+【胸】7 個
+  dumbbell-bench-press.gif    ← 啞鈴臥推（平凳 + 啞鈴）
+  incline-dumbbell-press.gif    ← 上斜啞鈴推（上斜凳（30 至 45 度）+ 啞鈴）
+  dumbbell-fly.gif    ← 啞鈴飛鳥（平凳 + 啞鈴（輕重量））
+  cable-crossover.gif    ← 繩索夾胸（龍門架繩索）
+  push-up.gif    ← 標準掌上壓（徒手（地板））
+  incline-push-up.gif    ← 上斜掌上壓（穩陣嘅凳或者枱邊）
+  chest-press-machine.gif    ← 坐姿器械推胸（坐姿推胸機）
+
+【背】8 個
+  lat-pulldown.gif    ← 滑輪下拉（滑輪下拉機（長槓））
+  one-arm-dumbbell-row.gif    ← 單臂啞鈴划船（平凳 + 啞鈴）
+  seated-cable-row.gif    ← 坐姿繩索划船（龍門架（V 柄）+ 矮凳）
+  barbell-bent-over-row.gif    ← 槓鈴俯身划船（槓鈴）
+  chest-supported-dumbbell-row.gif    ← 上斜凳支撐啞鈴划船（上斜凳（30 至 45 度）+ 啞鈴）
+  straight-arm-pulldown.gif    ← 直臂下壓（龍門架（長槓或繩索））
+  pull-up.gif    ← 引體上升（單槓（或輔助引體機））
+  dumbbell-pullover.gif    ← 啞鈴仰臥拉舉（平凳 + 啞鈴）
+
+【膊】8 個
+  seated-shoulder-press.gif    ← 坐姿肩推（有背靠嘅凳 + 啞鈴）
+  arnold-press.gif    ← 阿諾推舉（有背靠嘅凳 + 啞鈴）
+  dumbbell-lateral-raise.gif    ← 啞鈴側平舉（啞鈴（輕重量））
+  cable-lateral-raise.gif    ← 繩索側平舉（龍門架（低位繩索））
+  dumbbell-front-raise.gif    ← 啞鈴前平舉（啞鈴（輕重量））
+  bent-over-reverse-fly.gif    ← 俯身反向飛鳥（啞鈴（輕重量））
+  face-pull.gif    ← 面拉 Face Pull（龍門架（高位繩索 + 繩柄））
+  dumbbell-shrug.gif    ← 啞鈴聳肩（啞鈴）
+
+【手】8 個
+  cable-tricep-pushdown.gif    ← 繩索三頭下壓（龍門架（高位繩索））
+  overhead-tricep-extension.gif    ← 過頭三頭伸展（啞鈴（或繩索））
+  skull-crusher.gif    ← 仰臥三頭伸展（平凳 + 啞鈴）
+  bench-dip.gif    ← 椅邊撐體（穩陣嘅凳）
+  dumbbell-bicep-curl.gif    ← 啞鈴二頭彎舉（啞鈴）
+  hammer-curl.gif    ← 錘式彎舉（啞鈴）
+  concentration-curl.gif    ← 集中彎舉（平凳 + 啞鈴）
+  cable-bicep-curl.gif    ← 繩索彎舉（龍門架（低位繩索））
+
+【腿臀核心】13 個
+  glute-bridge.gif    ← 臀橋（瑜珈墊（徒手））
+  hip-thrust.gif    ← 臀推（凳 + 槓鈴（或啞鈴））
+  dumbbell-romanian-deadlift.gif    ← 啞鈴羅馬尼亞硬舉（啞鈴）
+  single-leg-romanian-deadlift.gif    ← 單腿羅馬尼亞硬舉（啞鈴（或徒手））
+  seated-leg-curl.gif    ← 坐姿腿彎舉（坐姿腿彎舉機）
+  cable-glute-kickback.gif    ← 繩索後踢腿（龍門架（低位繩索 + 腳踝帶））
+  side-lying-hip-abduction.gif    ← 側臥抬腿（瑜珈墊（徒手；可加腳踝沙袋））
+  clamshell.gif    ← 蚌式開合（瑜珈墊（徒手））
+  wall-sit.gif    ← 靠牆靜蹲（淺角度）（牆）
+  standing-calf-raise.gif    ← 站姿提踵（徒手（可加啞鈴））
+  dead-bug.gif    ← 死蟲 Dead Bug（瑜珈墊（徒手））
+  bird-dog.gif    ← 鳥狗式 Bird Dog（瑜珈墊（徒手））
+  plank.gif    ← 平板支撐（瑜珈墊（徒手））
+
+【伸展】4 個
+  cat-cow.gif    ← 貓牛式伸展（瑜珈墊（徒手））
+  hip-flexor-stretch.gif    ← 髖屈肌伸展（瑜珈墊）
+  foam-roll-it-band.gif    ← 泡沫軸放鬆大腿外側（泡沫軸）
+  hamstring-stretch.gif    ← 腿後肌伸展（瑜珈墊（或坐椅））
+
+小提示：
+- 想快速試一次，可以先放一張圖，例如 glute-bridge.gif。
+- 圖片建議 480×480 至 720×720、正方形、GIF 少於 3 MB 會載入得快啲。
+- 改完圖片之後，如果 PWA 未更新，可以喺設定／瀏覽器清除網站資料再開。
