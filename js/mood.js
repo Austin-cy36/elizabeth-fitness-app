@@ -1,6 +1,8 @@
 /* ============================================================
-   mood.js — 每日一句心情卡（全域：EBMood）
+   mood.js — 每日一句心情（全域：EBMood）
    - 位置：對話頁（首頁）頂部
+   - 收起時只係一條細黃銅標籤（「Elizabeth 備註」＋箭嘴），
+     點擊先展開文字，唔會佔用首頁主畫面高度
    - 根據本機時間自動切換 早晨 / 晏晝 / 夜晚 / 深夜 語錄
    - 「換一句」手動輪換；用 elizabeth.mood 記住當日顯示過嘅句子
      （存嘅形狀：{ date:'YYYY-MM-DD', slot:'evening', idx:2 }）
@@ -85,15 +87,32 @@
     if (todayKey() !== state.date || currentSlot() !== state.slot) resolve();
   }
 
+  /* 展開／收起：預設一定收起，唔記住展開狀態
+     （所以唔使加新 localStorage key，elizabeth.mood 照舊） */
+  function setOpen(open) {
+    if (!els.toggle || !els.body) return;
+    els.toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    els.body.hidden = !open;
+  }
+
+  function toggle() {
+    if (!els.toggle) return;
+    setOpen(els.toggle.getAttribute('aria-expanded') !== 'true');
+  }
+
   function init() {
     els.card = $('mood-card');
     els.text = $('mood-text');
     els.badge = $('mood-badge');
     els.btn = $('mood-btn');
+    els.toggle = $('mood-toggle');
+    els.body = $('mood-body');
     if (!els.card) return;
 
     resolve();
 
+    setOpen(false);   /* 一開 App 一定係收起嘅細標籤 */
+    if (els.toggle) els.toggle.addEventListener('click', toggle);
     if (els.btn) els.btn.addEventListener('click', next);
 
     document.addEventListener('visibilitychange', function () {
@@ -107,6 +126,7 @@
     init: init,
     next: next,
     refresh: refresh,
+    toggle: toggle,
     /* 而家顯示緊嘅狀態（除錯／將來擴充用） */
     status: function () {
       return { date: state.date, slot: state.slot, idx: state.idx };

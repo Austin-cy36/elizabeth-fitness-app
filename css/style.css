@@ -440,18 +440,80 @@ code {
   border-bottom: 1px solid rgba(200, 86, 90, 0.35);
 }
 
-/* 每日一句心情卡（對話頁頂部）：
-   黃銅雙線邊框 + 羊皮紙襯線字；固定喺訊息上面，唔會跟住捲走 */
+/* 每日一句心情（對話頁頂部）：
+   收起時係一條細黃銅標籤（只顯示「Elizabeth 備註」＋箭嘴），點擊先展開；
+   展開後：時段徽章 + 換一句 + 羊皮紙襯線句子。固定喺訊息上面，唔會跟住捲走 */
 .mood-card {
   flex: none;
-  margin: 12px 16px 0;
-  padding: 11px 13px 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  margin: 8px 16px 0;
+  border: 1px solid var(--brass-dim);
+  border-radius: 3px;
   background:
-    radial-gradient(120% 120% at 0% 0%, rgba(232, 209, 152, 0.14), transparent 55%),
-    linear-gradient(180deg, rgba(30, 44, 66, 0.96), rgba(20, 31, 50, 0.96));
-  box-shadow: var(--frame);
+    linear-gradient(180deg, rgba(201, 162, 75, 0.10), rgba(201, 162, 75, 0.02)),
+    linear-gradient(180deg, rgba(30, 44, 66, 0.94), rgba(20, 31, 50, 0.94));
+  box-shadow:
+    inset 0 0 0 3px rgba(14, 23, 41, 0.45),
+    inset 0 0 0 4px rgba(201, 162, 75, 0.22),
+    0 3px 10px rgba(0, 0, 0, 0.28);
+}
+
+/* 黃銅標籤本身（全寬按鈕，收起時成個 mood 卡就係佢） */
+.mood-toggle {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  margin: 0;
+  padding: 6px 11px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  line-height: 1.5;
+  letter-spacing: 0.16em;
+  color: var(--brass-hi);
+  text-align: left;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.mood-toggle:active { background: rgba(201, 162, 75, 0.10); }
+
+.mood-toggle:focus-visible {
+  outline: 1px solid var(--brass-hi);
+  outline-offset: -3px;
+}
+
+.mood-label {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mood-orn {
+  flex: none;
+  font-size: 9.5px;
+  line-height: 1;
+  color: var(--brass);
+  opacity: 0.85;
+}
+
+.mood-arrow {
+  flex: none;
+  font-size: 10.5px;
+  line-height: 1;
+  color: var(--brass);
+  transition: transform 0.15s ease;
+}
+
+.mood-toggle[aria-expanded="true"] .mood-arrow { transform: rotate(90deg); }
+
+/* 展開後先出現嘅內容 */
+.mood-body {
+  padding: 9px 12px 11px;
+  border-top: 1px solid var(--line-soft);
 }
 
 .mood-head {
@@ -471,13 +533,6 @@ code {
   border-radius: 2px;
   background: rgba(201, 162, 75, 0.12);
   white-space: nowrap;
-}
-
-.mood-orn {
-  font-size: 11px;
-  line-height: 1;
-  color: var(--brass);
-  opacity: 0.8;
 }
 
 .mood-btn {
@@ -1909,10 +1964,11 @@ code {
 
   .mp-day { width: 40px; }
 
-  .mood-card {
-    margin: 10px 12px 0;
-    padding: 10px 11px 11px;
-  }
+  .mood-card { margin: 8px 12px 0; }
+
+  .mood-toggle { padding: 6px 9px; }
+
+  .mood-body { padding: 8px 10px 10px; }
 
   .mood-text { font-size: 13px; }
 }

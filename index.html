@@ -30,14 +30,21 @@
       </div>
       <button class="ghost-btn settings-btn" id="settings-btn" type="button" aria-label="設定">⚙</button>
     </header>
-    <!-- 每日一句心情卡（依本機時間切換時段；elizabeth.mood 記住當日顯示過嘅句子） -->
-    <div class="mood-card" id="mood-card" aria-live="polite">
-      <div class="mood-head">
-        <span class="mood-badge" id="mood-badge">早晨</span>
+    <!-- 每日一句心情（收起時只係一條細黃銅標籤，點擊先展開；
+         依本機時間切換時段，elizabeth.mood 記住當日顯示過嘅句子） -->
+    <div class="mood-card" id="mood-card">
+      <button class="mood-toggle" id="mood-toggle" type="button" aria-expanded="false" aria-controls="mood-body">
         <span class="mood-orn" aria-hidden="true">❖</span>
-        <button class="mini-btn mood-btn" id="mood-btn" type="button">換一句</button>
+        <span class="mood-label">Elizabeth 備註</span>
+        <span class="mood-arrow" aria-hidden="true">▸</span>
+      </button>
+      <div class="mood-body" id="mood-body" hidden>
+        <div class="mood-head">
+          <span class="mood-badge" id="mood-badge">早晨</span>
+          <button class="mini-btn mood-btn" id="mood-btn" type="button">換一句</button>
+        </div>
+        <p class="mood-text" id="mood-text" aria-live="polite"></p>
       </div>
-      <p class="mood-text" id="mood-text"></p>
     </div>
     <p class="offline-note" id="offline-note" hidden>未填 API Key：而家係離線模式。去右上角 ⚙ 填返，我會聰明好多。</p>
     <div class="chat-log" id="chat-log"></div>
