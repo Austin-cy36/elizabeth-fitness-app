@@ -1,8 +1,15 @@
 /* ============================================================
    guide.js — 動作教學彈窗（全域：EBGuide）
-   圖片處理：用 new Image() 預載，先試 exercises/<id>.gif，
-   唔得就試 .png，兩樣都冇就顯示復古佔位框（寫明所需檔名）。
-   絕對唔會出現破圖圖示。
+   媒體來源：本機 exercises/ 資料夾（教學彈窗同動作庫縮圖共用同一個 fillMedia）
+     本機示範媒體只用一個基礎檔名（例如 glute-bridge），自動偵測次序：
+       1. exercises/<id>.mp4，用 <video autoplay loop muted playsinline preload="metadata">
+       2. exercises/<id>.gif
+       3. exercises/<id>.webp
+       4. exercises/<id>.jpg
+       5. exercises/<id>.png
+     圖片一律用 new Image() 預載，onload 成功先插入（唔會破圖）；
+     預載成功（loadeddata / canplay）先插入影片；error 或逾時 → 試下一個格式；
+     全部失敗 → 復古佔位框（寫明基礎檔名同可用格式），絕對唔會破圖或者黑色方格
    ============================================================ */
 (function (global) {
   'use strict';
@@ -10,6 +17,13 @@
   var modal = null;
   var mediaBox = null;
   var currentId = null;
+
+  /* 每個候選媒體嘅等待上限（毫秒）；逾時就當失敗，試下一個格式 */
+  var VIDEO_TIMEOUT = 10000;
+  var IMAGE_TIMEOUT = 8000;
+
+  /* 分辨「邊一次 fillMedia」嘅 token：防止舊嘅未載完嘅媒體插入新內容 */
+  var mediaSeq = 0;
 
   /* ---------------- 佔位框 ---------------- */
   function placeholder(ex, compact) {
@@ -23,7 +37,7 @@
 
     var title = document.createElement('div');
     title.className = 'gp-title';
-    title.textContent = compact ? '未有圖片' : '教學圖預留區';
+    title.textContent = compact ? '未有媒體' : '教學媒體預留區';
     box.appendChild(title);
 
     var file = document.createElement('div');
@@ -34,52 +48,196 @@
     if (!compact) {
       var hint = document.createElement('p');
       hint.className = 'gp-hint';
-      hint.textContent = '將 GIF 或者 PNG 放入 exercises/ 資料夾，就會自動顯示。';
+      hint.textContent = '將 exercises/' + global.EBExercises.mediaName(ex)
+        + '.mp4 / .gif / .webp / .jpg / .png 其中一種放入 exercises/ 資料夾，就會自動顯示。';
       box.appendChild(hint);
     }
     return box;
   }
 
-  /* ---------------- 填圖片／佔位框 ----------------
-     box：容器元素；ex：動作資料（或 id）；compact：細版佔位框 */
+  /* ---------------- 媒體小工具 ---------------- */
+  function discardVideo(video) {
+    if (!video) return;
+    try { video.pause(); } catch (e) { /* 唔理 */ }
+    try {
+      video.removeAttribute('src');
+      video.load();
+    } catch (e) { /* 唔理 */ }
+  }
+
+  function stopMedia(box) {
+    if (!box) return;
+    var vids = box.querySelectorAll('video');
+    for (var i = 0; i < vids.length; i++) discardVideo(vids[i]);
+  }
+
+  /* ---------------- 填媒體：mp4 → gif → webp → jpg → png → 佔位框 ----------------
+     box：容器元素；ex：動作資料（或 id）；compact：細版（縮圖／揀選清單） */
   function fillMedia(box, ex, compact) {
     var target = (typeof ex === 'string') ? global.EBExercises.byId(ex) : ex;
     if (!box) return;
+    stopMedia(box);
     box.innerHTML = '';
-    if (!target) return;
+    if (!target) {
+      box.removeAttribute('data-media-token');
+      return;
+    }
 
+    /* 本機 exercises/<id>：按次序試 mp4 → gif → webp → jpg → png，全部失敗就佔位框 */
     var cands = global.EBExercises.candidates(target);
     if (!cands.length) {
       box.appendChild(placeholder(target, compact));
       return;
     }
 
+    mediaSeq += 1;
+    var token = 'eb-media-' + mediaSeq;
+    box.setAttribute('data-media-token', token);
+
     var index = 0;
     var settled = false;
 
+    /* 換咗動作（容器已經有新 token）就唔可以再插入舊媒體 */
+    function stale() {
+      return box.getAttribute('data-media-token') !== token;
+    }
+
+    function finishWith(el) {
+      if (settled || stale()) return;
+      settled = true;
+      box.innerHTML = '';
+      box.appendChild(el);
+    }
+
+    function showPlaceholder() {
+      if (settled || stale()) return;
+      settled = true;
+      box.innerHTML = '';
+      box.appendChild(placeholder(target, compact));
+    }
+
+    /* 按次序試下一個候選格式；全部試完就佔位框 */
     function attempt() {
-      if (settled) return;
+      if (settled || stale()) return;
       if (index >= cands.length) {
-        settled = true;
-        box.innerHTML = '';
-        box.appendChild(placeholder(target, compact));
+        showPlaceholder();
         return;
       }
-      var url = cands[index];
+      var cand = cands[index];
       index += 1;
-      var img = new Image();
-      img.onload = function () {
-        if (settled) return;
-        settled = true;
+      if (cand.kind === 'video') tryVideo(cand);
+      else tryImage(cand);
+    }
+
+    /* 影片候選（mp4）：<video> 預載成功（loadeddata / canplay）先插入 */
+    function tryVideo(cand) {
+      var video = document.createElement('video');
+      video.className = 'guide-video';
+      video.autoplay = true;
+      video.loop = true;
+      video.muted = true;
+      video.defaultMuted = true;
+      video.playsInline = true;
+      video.setAttribute('muted', '');
+      video.setAttribute('playsinline', '');
+      video.setAttribute('preload', 'metadata');
+      video.setAttribute('aria-label', target.name + ' 教學示範');
+
+      var timer = null;
+      var handled = false;
+
+      function cleanup() {
+        if (timer) {
+          global.clearTimeout(timer);
+          timer = null;
+        }
+        video.removeEventListener('loadeddata', onReady);
+        video.removeEventListener('canplay', onReady);
+        video.removeEventListener('error', onFail);
+      }
+
+      function onReady() {
+        if (handled) return;
+        handled = true;
+        cleanup();
+        if (settled || stale()) {
+          discardVideo(video);
+          return;
+        }
+        finishWith(video);
+        try {
+          var p = video.play();
+          if (p && p.catch) p.catch(function () { /* 自動播放被擋都仲有第一格 */ });
+        } catch (e) { /* 唔理 */ }
+      }
+
+      function onFail() {
+        if (handled) return;
+        handled = true;
+        cleanup();
+        discardVideo(video);
+        attempt();
+      }
+
+      video.addEventListener('loadeddata', onReady);
+      video.addEventListener('canplay', onReady);
+      video.addEventListener('error', onFail);
+
+      /* 逾時都未載到就當失敗（避免一直 hold 住空白） */
+      timer = global.setTimeout(function () {
+        if (handled) return;
+        onFail();
+      }, VIDEO_TIMEOUT);
+
+      video.src = cand.url;
+      try { video.load(); } catch (e) { /* 唔理 */ }
+    }
+
+    /* 圖片候選（gif / webp / jpg / png）：new Image() 預載成功（onload）先插入，
+       唔用 inline onerror，所以唔會出現破圖圖示 */
+    function tryImage(cand) {
+      var img = new global.Image();
+      var timer = null;
+      var handled = false;
+
+      function cleanup() {
+        if (timer) {
+          global.clearTimeout(timer);
+          timer = null;
+        }
+        img.onload = null;
+        img.onerror = null;
+      }
+
+      function onReady() {
+        if (handled) return;
+        handled = true;
+        cleanup();
+        if (settled || stale()) return;
         img.className = 'guide-img';
         img.alt = target.name + ' 教學示範';
-        box.innerHTML = '';
-        box.appendChild(img);
-      };
-      img.onerror = function () {
+        img.setAttribute('decoding', 'async');
+        img.setAttribute('draggable', 'false');
+        finishWith(img);
+      }
+
+      function onFail() {
+        if (handled) return;
+        handled = true;
+        cleanup();
         attempt();
-      };
-      img.src = url;
+      }
+
+      img.onload = onReady;
+      img.onerror = onFail;
+
+      /* 逾時都未載到就當失敗 */
+      timer = global.setTimeout(function () {
+        if (handled) return;
+        onFail();
+      }, IMAGE_TIMEOUT);
+
+      img.src = cand.url;
     }
 
     attempt();
@@ -127,7 +285,6 @@
     setText('guide-breath', ex.breathing);
     setList('guide-steps', ex.steps, 'guide-step');
     setList('guide-notes', ex.notes, 'guide-note');
-    setText('guide-file', global.EBExercises.mediaName(ex));
   }
 
   /* ---------------- 開／關 ---------------- */
@@ -155,6 +312,14 @@
 
   function close() {
     if (!modal) return;
+    /* 關彈窗就停片，慳電唔會背景繼續播；順手取消仲未載完嘅媒體 */
+    if (mediaBox) {
+      mediaBox.removeAttribute('data-media-token');
+      var active = mediaBox.querySelector('video');
+      if (active) {
+        try { active.pause(); } catch (e) { /* 唔理 */ }
+      }
+    }
     modal.classList.remove('show');
     modal.setAttribute('aria-hidden', 'true');
     document.body.classList.remove('modal-open');

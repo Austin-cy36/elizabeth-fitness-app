@@ -40,7 +40,7 @@ elizabeth-fitness-app/
 │   ├── elizabeth-source.png    原圖（556×543）
 │   ├── make-icons-from-image.ps1   一鍵生成圖示
 │   ├── icon-192.png / icon-512.png / icon-maskable-512.png / apple-touch-icon.png
-├── exercises/                  動作教學圖片（GIF / PNG），內附「圖片檔名清單.txt」
+├── exercises/                  動作示範媒體（mp4 / gif / webp / jpg / png），內附「圖片檔名清單.txt」
 └── js/
     ├── storage.js      EBStorage     localStorage 讀寫（elizabeth.*）
     ├── elizabeth.js    Elizabeth     角色語錄 + 43 種離線食物庫 + 離線餐單建議
@@ -48,26 +48,43 @@ elizabeth-fitness-app/
     ├── settings.js     Settings      設定彈窗（API Key、模型、四項營養目標）
     ├── datebar.js      EBDate        日期切換（睇返過去日子，唔可以去未來）
     ├── exercises.js    EBExercises   48 個動作資料（胸 7 / 背 8 / 膊 8 / 手 8 / 腿臀核心 13 / 伸展 4）
-    ├── guide.js        EBGuide       教學彈窗 + 圖片／佔位框
+    ├── guide.js        EBGuide       教學彈窗 + exercises/ 多格式媒體（mp4→gif→webp→jpg→png）／復古佔位框
     ├── library.js      EBLibrary     動作庫分頁 + 「加入動作」揀選彈窗
     ├── nutrition.js    Nutrition     飲食頁（四項營養、進度條、食物卡）
     ├── workout.js      Workout       訓練頁（4 套菜單、每組紀錄、休息倒數、自選動作）
     ├── chat.js         Chat          同 Elizabeth 傾計（有 Key 用 AI，冇 Key 用離線回覆）
+    ├── mood.js         EBMood        對話頁頂部「每日一句心情」卡（4 時段語錄＋換一句）
     ├── app.js          EBUI          分頁切換、toast、啟動流程
     └── pwa.js                        Service Worker 註冊、安裝提示、上下線提示
 ```
 
 Script 載入次序（`index.html` 底部，唔好亂改）：
-`storage → elizabeth → api → settings → datebar → exercises → guide → library → nutrition → workout → chat → app → pwa`
+`storage → elizabeth → api → settings → datebar → exercises → guide → library → nutrition → workout → chat → mood → app → pwa`
 
 ---
 
-## 3. 加入動作教學圖片
+## 3. 動作示範（exercises/ 資料夾，多格式自動偵測）
 
-1. 打開 `exercises/圖片檔名清單.txt`，揀一個動作（例如 `glute-bridge.gif`）。
-2. 將 GIF 或 PNG 放入 `exercises/`，**檔名要完全一樣**（細楷 + 連字號）。
-3. 重新載入 App 就會自動顯示。（App 會先試 `.gif`，再試 `.png`；兩樣都冇就顯示復古佔位框，唔會破圖。）
-4. 建議 480×480 至 720×720 正方形、GIF 少於 3 MB。
+教學彈窗同動作庫縮圖都係讀 `exercises/` 資料夾，每個動作只用**一個基礎檔名**（例如 `glute-bridge`）：
+
+1. 打開 `exercises/圖片檔名清單.txt`，揀一個動作（例如 `glute-bridge`、`push-up`）。
+2. 將示範檔放入 `exercises/`，**基礎檔名要完全一樣**（細楷 + 連字號），格式任選一種。
+3. 程式會按固定次序自動試（`EBExercises.candidates`）：
+   `exercises/<id>.mp4` → `.gif` → `.webp` → `.jpg` → `.png`
+   - 影片：`<video autoplay loop muted playsinline preload="metadata">`，等 `loadeddata` / `canplay`
+     成功先插入畫面；`error` 或 10 秒逾時就試下一個格式。
+   - 圖片：`new Image()` 預載，`onload` 成功先插入（`<img class="guide-img">`）；
+     `onerror` 或 8 秒逾時就試下一個格式。冇用 inline `onerror`。
+   - 五個格式全部失敗 → **復古佔位框**，框內寫明基礎檔名（例如 `glute-bridge`）＋
+     `.mp4 / .gif / .webp / .jpg / .png` 提示（唔會見破圖紅叉或者黑色方格）。
+4. 建議正方形：影片 480×480 至 720×720、H.264 編碼 MP4、少於 3 MB；gif 少於 3 MB。
+   同一個動作放咗 mp4 就唔會再試圖，想用圖就唔好放 mp4。
+5. 教學彈窗（黃銅雙線邊框）＝大圖 + 3 點標準動作步驟、呼吸節奏、注意要項／護膝提醒；
+   動作庫卡同「加入動作」揀選清單＝細縮圖（同一個 `EBGuide.fillMedia` 流程）；
+   關閉教學彈窗時會自動暫停條片，並取消仲未載完嘅媒體。
+6. `.mp4` 唔會預先快取（冇寫入 `sw.js` 嘅 `PRECACHE`），亦唔經 Service Worker 攔截，
+   直接交由瀏覽器處理（避免大檔佔 cache 同 iOS Range 請求問題）。
+7. 換過任何靜態檔記得改 `sw.js` 嘅 `CACHE_VERSION`（現時 `v7`）。
 
 ---
 
@@ -80,7 +97,7 @@ powershell -ExecutionPolicy Bypass -File icons\make-icons-from-image.ps1 -Source
 ```
 
 會覆蓋 `icon-192.png`、`icon-512.png`、`icon-maskable-512.png`、`apple-touch-icon.png`。
-改完靜態檔記得改 `sw.js` 嘅 `CACHE_VERSION`（例如 `v1` → `v2`），否則舊快取唔會更新。
+改完靜態檔記得改 `sw.js` 嘅 `CACHE_VERSION`（例如 `v2` → `v3`），否則舊快取唔會更新。
 
 ---
 
@@ -104,6 +121,7 @@ powershell -ExecutionPolicy Bypass -File icons\make-icons-from-image.ps1 -Source
 | `elizabeth.workout.YYYY-MM-DD` | 當日訓練計畫（含自選動作） |
 | `elizabeth.chat` | 對話紀錄（最多 200 條） |
 | `elizabeth.restTimer` | 組間休息倒數 `{ total, running, endAt }` |
+| `elizabeth.mood` | 每日一句心情卡 `{ date, slot, idx }`（記住當日顯示過嘅句子，重開唔會變） |
 | `elizabeth.pwa.hinted` | 有冇提示過「加到主畫面」 |
 | `elizabeth.seeded` | 有冇播過首次示範飲食紀錄 |
 
@@ -122,7 +140,8 @@ powershell -ExecutionPolicy Bypass -File icons\make-icons-from-image.ps1 -Source
 - `node --check` 全部 JS 通過。
 - 用 Chrome（headless）實際開過 App：模組全部載入、Service Worker 註冊成功、零 JS exception。
 - 動作庫 48 個（7 / 8 / 8 / 8 / 13 / 4）、7 個部位篩選、搜尋「臀」= 13 個。
-- 佔位框：48 張卡全部變佔位框、顯示正確檔名、冇破圖 `<img>`。
+- 佔位框：未放媒體嘅動作卡同教學彈窗全部變佔位框、顯示基礎檔名（例如 `glute-bridge`）＋可用格式提示、唔會插入失敗嘅媒體（影片 `loadeddata` / `canplay`，圖片 `new Image()` `onload`；`error` 或逾時就試下一個格式）。
+- 媒體多格式自動偵測：`exercises/<id>.mp4 → .gif → .webp → .jpg → .png`（次序固定），邊個存在就用邊個，五個都冇就佔位框、唔會破圖；教學彈窗同動作庫縮圖共用 `EBGuide.fillMedia`；`.mp4` 冇寫入 `PRECACHE`，亦唔經 Service Worker 攔截。
 - 自選動作：加入 → 卡片有「自選」徽章 → 重覆加入被擋 → 可以移除；休息日加動作會變「自選訓練」。
 - 飲食：離線加一餐會正確累加四項數字同更新進度條；目標超標會轉酒紅色。
 - localStorage 只有 `elizabeth.*` 鍵，冇泄漏去其他前綴。

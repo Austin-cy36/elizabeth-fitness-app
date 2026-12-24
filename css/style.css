@@ -440,6 +440,63 @@ code {
   border-bottom: 1px solid rgba(200, 86, 90, 0.35);
 }
 
+/* 每日一句心情卡（對話頁頂部）：
+   黃銅雙線邊框 + 羊皮紙襯線字；固定喺訊息上面，唔會跟住捲走 */
+.mood-card {
+  flex: none;
+  margin: 12px 16px 0;
+  padding: 11px 13px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(120% 120% at 0% 0%, rgba(232, 209, 152, 0.14), transparent 55%),
+    linear-gradient(180deg, rgba(30, 44, 66, 0.96), rgba(20, 31, 50, 0.96));
+  box-shadow: var(--frame);
+}
+
+.mood-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mood-badge {
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  line-height: 1.6;
+  letter-spacing: 0.18em;
+  color: var(--brass-hi);
+  padding: 2px 8px;
+  border: 1px solid var(--brass-dim);
+  border-radius: 2px;
+  background: rgba(201, 162, 75, 0.12);
+  white-space: nowrap;
+}
+
+.mood-orn {
+  font-size: 11px;
+  line-height: 1;
+  color: var(--brass);
+  opacity: 0.8;
+}
+
+.mood-btn {
+  margin-left: auto;
+  padding: 4px 10px;
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  color: var(--brass-hi);
+  border-color: var(--brass-dim);
+}
+
+.mood-text {
+  margin: 8px 0 0;
+  font-family: var(--font-serif);
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--parchment);
+}
+
 .chat-log {
   flex: 1;
   min-height: 0;
@@ -1350,7 +1407,8 @@ code {
   background: rgba(14, 23, 41, 0.72);
 }
 
-.lib-thumb .guide-img {
+.lib-thumb .guide-img,
+.lib-thumb .guide-video {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -1672,12 +1730,14 @@ code {
               inset 0 0 0 5px rgba(201, 162, 75, 0.22);
 }
 
-.guide-img {
+.guide-img,
+.guide-video {
   display: block;
   width: 100%;
   height: auto;
   max-height: 340px;
   object-fit: contain;
+  background: var(--navy-900);
 }
 
 /* 未有圖片時嘅復古佔位框 */
@@ -1832,15 +1892,6 @@ code {
   opacity: 0.9;
 }
 
-.guide-foot {
-  margin-top: 4px;
-  padding-top: 10px;
-  font-size: 11.5px;
-  line-height: 1.6;
-  color: var(--parchment-mute);
-  border-top: 1px solid var(--line-soft);
-}
-
 /* ============================================================
    細螢幕微調
    ============================================================ */
@@ -1857,6 +1908,13 @@ code {
   }
 
   .mp-day { width: 40px; }
+
+  .mood-card {
+    margin: 10px 12px 0;
+    padding: 10px 11px 11px;
+  }
+
+  .mood-text { font-size: 13px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

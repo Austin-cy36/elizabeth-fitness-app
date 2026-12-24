@@ -2,13 +2,14 @@
    sw.js — Service Worker：離線快取（PWA）
    策略：
      1. 開網頁（navigate）→ network-first，斷網就回快取嘅 index.html
-     2. 同源靜態檔（css / js / icons / exercises）→ stale-while-revalidate
+     2. 同源靜態檔（css / js / icons）→ stale-while-revalidate
      3. 非 GET 或跨網域請求（例如 DeepSeek API）→ 直接放行、唔快取
+     4. exercises/*.mp4（大型動作示範影片）→ 唔經 SW、唔快取，直接交由瀏覽器處理
    改過任何檔案想強制更新快取：只需改 CACHE_VERSION。
    ============================================================ */
 'use strict';
 
-var CACHE_VERSION = 'v1';
+var CACHE_VERSION = 'v7';
 var CACHE_PREFIX = 'elizabeth-cache-';
 var CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
@@ -27,6 +28,7 @@ var PRECACHE = [
   'js/nutrition.js',
   'js/workout.js',
   'js/chat.js',
+  'js/mood.js',
   'js/app.js',
   'js/pwa.js',
   'manifest.json',
@@ -98,6 +100,9 @@ self.addEventListener('fetch', function (event) {
 
   /* 跨網域（DeepSeek API、Google Fonts）→ 唔攔截、唔快取 */
   if (url.origin !== self.location.origin) return;
+
+  /* 動作示範 .mp4（大檔）→ 唔經 SW、唔快取，避免 Range 請求問題同佔用 cache */
+  if (/\.mp4$/i.test(url.pathname)) return;
 
   /* 1) 開網頁：network-first，失敗就回快取外殼 */
   if (request.mode === 'navigate') {

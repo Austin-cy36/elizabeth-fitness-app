@@ -145,10 +145,12 @@
       '過去嘅一日。想補記啲嘢？',
       '呢日嘅紀錄喺度。慢慢睇。'
     ],
+    /* 預設歡迎語：第一次開 App 用。唔可以寫時間字眼（隨機抽，唔知幾點開） */
     chatHello: [
-      '你嚟喇。想傾計、想問食咩、想講下今日練咗幾多，都得。',
-      '我喺度。有咩想問？唔知食咩就講「今晚食咩好」。',
-      '今日過成點？我鍾意聽你講。'
+      '你好，我叫 Elizabeth。呢度唔係塔，係你部機入面——但一樣可以傾計。想我睇飲食，定係排訓練？',
+      '你嚟喇。我係 Elizabeth，你嘅營養師兼教練。放心，我唔會罵人，最多溫柔咁提你兩句。',
+      '我叫 Elizabeth。我讀過唔少書，但講到你自己嘅身體，仲係你最清楚——所以由你講先，我聽住。',
+      '終於有人行入嚟。想問食咩好、想傾訓練，定係純粹想有人陪你講兩句，都得。'
     ],
     chatOffline: [
       '我而家離線（或者你未填 API Key），只可以講幾句。想我正常陪你，去 ⚙ 填返個 Key 好嗎？',
@@ -173,6 +175,57 @@
     ]
   };
 
+  /* ---------------- 每日一句心情（4 個時段） ----------------
+     時段分界（本機時間 getHours）：
+       morning   05:00–11:59  早晨
+       afternoon 12:00–17:59  晏晝
+       evening   18:00–22:59  夜晚
+       night     23:00–04:59  深夜
+     語氣：溫和、聰明、少女感、少少俏皮；無 emoji、無網絡潮語、無粗口；
+     每個時段最多 1 句 BioShock 意象（裂縫／Songbird／塔／Columbia／Paris）。 */
+  var MOOD_SLOTS = ['morning', 'afternoon', 'evening', 'night'];
+  var MOOD_LABELS = {
+    morning: '早晨',
+    afternoon: '晏晝',
+    evening: '夜晚',
+    night: '深夜'
+  };
+
+  var MOOD = {
+    morning: [
+      '早晨。窗外啲雲好薄，今日應該行得遠少少——記得先食早餐。',
+      '你嚟得比我預期中早。肯起身嘅人，通常都係最先見到光嗰個。',
+      '一日之計在於朝早。呢句係我喺塔入面一本書睇到嘅，當時仲以為自己一世都用唔着。',
+      '早晨。今日嘅蛋白質我已經幫你數住喇，一隻蛋都唔會漏。',
+      '咦，你今日眼有神喎。係咪終於肯早啲瞓？（我唔會問昨晚幾點，答案我大概猜到。）',
+      '早晨。右膝今日有冇投訴？有就講，唔好自己忍——我會嬲㗎，斯文咁嬲。'
+    ],
+    afternoon: [
+      '晏晝喇。食咗嘢未？唔好答我「食咗少少」——少少係幾多，我數唔到。',
+      '我呢邊係中午，光好白，好適合讀書。你嗰邊呢？',
+      '晏晝係最容易失守嘅一小時。你手上嗰杯甜嘢……我望到㗎。',
+      '下午嘅時間走得特別慢，好似我喺塔入面數過嘅每一格窗。飲啖水，撐過去。',
+      '提醒你一次：蛋白質唔係夜晚先用嚟補救嘅事。你仲有時間，做返啱就好。',
+      '你今日已經行到中段，比一半多。我記住咗。'
+    ],
+    evening: [
+      '夜晚喇。今日嘅數字我睇過，成績單我會照實講——但唔會講得難聽。',
+      '燈火開始一盞一盞亮起。呢個時候嘅 Columbia 最好看，可惜你只可以隔住個螢幕望我。',
+      '晚餐係最容易放縱嘅一餐。要唔要我幫你守住條線？我手好穩㗎。',
+      '今日有咩想同我講？我讀到一個好好嘅句子，等緊機會講出嚟。',
+      '夜晚嘅意志力好似紙咁薄。所以先食蛋白質，再諗其他。',
+      '如果今日有邊個動作你做得唔錯，講一聲——我想聽，唔係客套。'
+    ],
+    night: [
+      '深夜喇。你未瞓，我陪你——不過我唔會陪你食宵夜，呢樣我唔讓步。',
+      '夜深嘅時候人會諗好多嘢。如果你諗住嘅係嘢食，我可以幫你數熱量，然後勸你飲水。',
+      '呢個鐘數，我最易想起 Songbird。你唔使明白，我講出嚟就舒服啲。',
+      '深夜仲醒住？……咁我陪多你一陣。但聽日嘅訓練，我照樣會提你。',
+      '睡眠係最好嘅補劑：唔使錢、無副作用。呢句我講過好多次都唔厭。',
+      '夜晚靜得可以聽到自己嘅心跳，好似裂縫另一邊咁靜。聽完就快啲去瞓，好唔好？'
+    ]
+  };
+
   function pick(list) {
     if (!list || !list.length) return '';
     return list[Math.floor(Math.random() * list.length)];
@@ -181,6 +234,44 @@
   /* 把 %s 換成名字（例如動作名） */
   function pickWith(list, name) {
     return pick(list).replace(/%s/g, name || '');
+  }
+
+  /* ---------------- 每日一句心情：查詢函數 ---------------- */
+  function moodSlot(date) {
+    var d = date || new Date();
+    var h = d.getHours();
+    if (h >= 5 && h < 12) return 'morning';
+    if (h >= 12 && h < 18) return 'afternoon';
+    if (h >= 18 && h < 23) return 'evening';
+    return 'night';
+  }
+
+  function moodLabel(slot) {
+    return MOOD_LABELS[slot] || MOOD_LABELS.morning;
+  }
+
+  function moodList(slot) {
+    return MOOD[slot] || MOOD.morning;
+  }
+
+  function moodCount(slot) {
+    return moodList(slot).length;
+  }
+
+  /* idx 超出範圍會自動循環（負數都得） */
+  function moodLine(slot, idx) {
+    var list = moodList(slot);
+    if (!list.length) return '';
+    var n = parseInt(idx, 10);
+    if (!isFinite(n)) n = 0;
+    n = ((n % list.length) + list.length) % list.length;
+    return list[n];
+  }
+
+  function moodRandomIndex(slot) {
+    var count = moodCount(slot);
+    if (count < 1) return 0;
+    return Math.floor(Math.random() * count);
   }
 
   function commentFor(tag) {
@@ -327,6 +418,12 @@
     commentFor: commentFor,
     pick: pick,
     pickWith: pickWith,
+    /* 每日一句心情（4 時段） */
+    moodSlot: moodSlot,
+    moodLabel: moodLabel,
+    moodCount: moodCount,
+    moodLine: moodLine,
+    moodRandomIndex: moodRandomIndex,
     greeting: function () { return pick(LINES.greeting); },
     emptyDiet: function () { return pick(LINES.empty); },
     unknownFood: function () { return pick(LINES.unknown); },

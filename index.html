@@ -30,6 +30,15 @@
       </div>
       <button class="ghost-btn settings-btn" id="settings-btn" type="button" aria-label="設定">⚙</button>
     </header>
+    <!-- 每日一句心情卡（依本機時間切換時段；elizabeth.mood 記住當日顯示過嘅句子） -->
+    <div class="mood-card" id="mood-card" aria-live="polite">
+      <div class="mood-head">
+        <span class="mood-badge" id="mood-badge">早晨</span>
+        <span class="mood-orn" aria-hidden="true">❖</span>
+        <button class="mini-btn mood-btn" id="mood-btn" type="button">換一句</button>
+      </div>
+      <p class="mood-text" id="mood-text"></p>
+    </div>
     <p class="offline-note" id="offline-note" hidden>未填 API Key：而家係離線模式。去右上角 ⚙ 填返，我會聰明好多。</p>
     <div class="chat-log" id="chat-log"></div>
     <div class="chat-chips" id="chat-chips"></div>
@@ -172,7 +181,6 @@
         <div class="lib-chips" id="lib-chips"></div>
         <p class="lib-count" id="lib-count"></p>
         <div class="lib-list" id="lib-list"></div>
-        <p class="hint">動作圖片放喺 <code>exercises/&lt;id&gt;.gif</code>（後備 .png），未有圖會顯示佔位框。</p>
       </div>
     </div>
 
@@ -321,10 +329,6 @@
       <div class="guide-sec-title">注意要項 · 護膝提醒</div>
       <ul class="guide-notes" id="guide-notes"></ul>
     </div>
-
-    <div class="guide-foot">
-      圖片檔名：<code id="guide-file">glute-bridge.gif</code>（放入 <code>exercises/</code> 就會自動顯示）
-    </div>
   </div>
 </div>
 
@@ -344,6 +348,7 @@
 <script src="js/nutrition.js"></script>
 <script src="js/workout.js"></script>
 <script src="js/chat.js"></script>
+<script src="js/mood.js"></script>
 <script src="js/app.js"></script>
 <script src="js/pwa.js"></script>
 </body>

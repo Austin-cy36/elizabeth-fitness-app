@@ -8,7 +8,7 @@
 
   var els = {};
   var state = { messages: [], busy: false };
-  var HISTORY_FOR_API = 12;
+  var HISTORY_FOR_API = 20;   /* 每次帶最近 20 條歷史（10 輪）畀 AI，長對話連貫啲 */
 
   function $(id) { return document.getElementById(id); }
 

@@ -1,8 +1,9 @@
 /* ============================================================
    exercises.js — 動作庫資料（全域：EBExercises）
    48 個動作：胸 7 / 背 8 / 膊 8 / 手 8 / 腿臀核心 13 / 伸展 4
-   每個動作圖片檔名 = exercises/<id>.gif（可退而求其次 .png）
-   用戶自己放圖入 exercises/ 就會自動顯示；冇圖就顯示佔位框。
+   每個動作示範媒體只用一個基礎檔名（例如 glute-bridge），
+   格式按次序自動試：exercises/<id>.mp4 → .gif → .webp → .jpg → .png
+   全部都冇就顯示復古佔位框（唔會破圖）。
    ============================================================ */
 (function (global) {
   'use strict';
@@ -1022,17 +1023,34 @@
 
   function labelOf(key) { return BODYPART_LABEL[key] || ''; }
 
-  /* 圖片候選路徑：先 .gif，再 .png */
-  function candidates(exOrId) {
-    var id = (typeof exOrId === 'string') ? exOrId : (exOrId && exOrId.id);
-    if (!id) return [];
-    return ['exercises/' + id + '.gif', 'exercises/' + id + '.png'];
-  }
+  /* 示範媒體格式（按次序試）：影片 mp4 → 圖片 gif / webp / jpg / png */
+  var MEDIA_EXTS = [
+    { ext: 'mp4', kind: 'video' },
+    { ext: 'gif', kind: 'image' },
+    { ext: 'webp', kind: 'image' },
+    { ext: 'jpg', kind: 'image' },
+    { ext: 'png', kind: 'image' }
+  ];
 
-  /* 佔位框顯示嘅檔名 */
+  /* 基礎檔名（唔帶延伸格式），例如 glute-bridge */
   function mediaName(exOrId) {
     var id = (typeof exOrId === 'string') ? exOrId : (exOrId && exOrId.id);
-    return id + '.gif';
+    return id ? String(id) : '';
+  }
+
+  /* 示範媒體候選路徑：exercises/<id>.mp4 → .gif → .webp → .jpg → .png
+     回傳 [{ url, kind, ext }, ...]；kind = 'video' | 'image' */
+  function candidates(exOrId) {
+    var id = mediaName(exOrId);
+    if (!id) return [];
+    return MEDIA_EXTS.map(function (f) {
+      return { url: 'exercises/' + id + '.' + f.ext, kind: f.kind, ext: f.ext };
+    });
+  }
+
+  /* 佔位框提示用：可用格式字串（例如 'mp4 / gif / webp / jpg / png'） */
+  function mediaExts() {
+    return MEDIA_EXTS.map(function (f) { return f.ext; }).join(' / ');
   }
 
   /* 搜尋：bodypart = 'all' 或者部位 key；
@@ -1079,8 +1097,10 @@
     byId: byId,
     filter: filter,
     labelOf: labelOf,
+    MEDIA_EXTS: MEDIA_EXTS,
     candidates: candidates,
     mediaName: mediaName,
+    mediaExts: mediaExts,
     defaultSetsFor: defaultSetsFor,
     countByBodypart: countByBodypart
   };

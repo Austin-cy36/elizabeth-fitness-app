@@ -90,6 +90,7 @@
     global.Workout.init();
     global.EBLibrary.init();
     global.Chat.init();
+    global.EBMood.init();
 
     bindTabs();
     switchTab(initialTab());
