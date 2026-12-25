@@ -2106,7 +2106,7 @@ select.field-input {
 
 .draft-head {
   display: flex;
-  align-items: baseline;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
   margin-bottom: 8px;
@@ -2119,12 +2119,17 @@ select.field-input {
   font-size: 12px;
   letter-spacing: 0.1em;
   color: var(--brass-hi);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .draft-portion {
   font-size: 11px;
   color: var(--parchment-mute);
   text-align: right;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .draft-name-field,

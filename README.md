@@ -84,7 +84,7 @@ Script 載入次序（`index.html` 底部，唔好亂改）：
    關閉教學彈窗時會自動暫停條片，並取消仲未載完嘅媒體。
 6. `.mp4` 唔會預先快取（冇寫入 `sw.js` 嘅 `PRECACHE`），亦唔經 Service Worker 攔截，
    直接交由瀏覽器處理（避免大檔佔 cache 同 iOS Range 請求問題）。
-7. 換過任何靜態檔記得改 `sw.js` 嘅 `CACHE_VERSION`（現時 `v9`）。
+7. 換過任何靜態檔記得改 `sw.js` 嘅 `CACHE_VERSION`（現時 `v10`）。
 
 ---
 
@@ -112,6 +112,7 @@ Base URL／API Key／Chat Model／Vision Model → 「測試連線」→「儲�
 - 影相／揀相：對話輸入列左邊「相機」「相簿」→ 自動壓縮（最長邊 ≤1024、JPEG 0.75）→
   送出識圖 → 嚴格 JSON（`food_name / portion / kcal / protein / fat / carbs / comment`）
   → 黃銅草稿卡（四項可改）→ 一鍵「加入今日飲食」。
+- 估算保守原則：外食／炒菜／有明顯油光或芡汁嘅菜式會額外計烹調油（約 8–15g 脂肪）同適量糖分；肉類未確認全瘦就按中等肥瘦估；寧願略微高估都唔低估（見 `js/api.js` `FOOD_SYSTEM` 第 9–11 條）。
 - Vision Model 留空＝沿用同一個 Provider 嘅 Chat Model，照樣送圖；真係唔收圖就由 API 回 400，
   錯誤氣泡會顯示 Provider 名稱＋HTTP 狀態，並提供「改用文字估算」、「用其他有 Key 嘅 Provider 重試」、
   「⚙ 設定 Key／Vision Model」。
