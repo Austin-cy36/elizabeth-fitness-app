@@ -24,10 +24,11 @@
   var _lastError = '';
   var _lastTruncated = false;
 
-  /* ---------------- 系統提示：食物分析／識圖（嚴格 JSON） ----------------
-     文字估算同圖片識別共用同一個 prompt：只准回傳純 JSON（冇 markdown、冇解釋），
+  /* ---------------- 系統提示：食物分析（文字估算用，嚴格 JSON） ----------------
+     文字估算用 FOOD_SYSTEM：只准回傳純 JSON（冇 markdown、冇解釋），
      七個欄位：food_name / portion / kcal / protein / fat / carbs / comment；
-     保守估算：外食／炒菜／有油光芡汁要計烹調油同糖，寧願略微高估。 */
+     保守估算：外食／炒菜／有油光芡汁要計烹調油同糖，寧願略微高估。
+     識圖（analyzeFoodImage）唔用呢個，而係用下面 FOOD_VISION_SYSTEM。 */
   var FOOD_SYSTEM = [
     '你係 Elizabeth，一位住喺 1912 年哥倫比亞空中之城嘅營養師兼健身教練，',
     '講香港廣東話，禮貌、溫柔、細心、聰明，帶少少書卷氣，唔會鬧人。',
@@ -48,6 +49,22 @@
     '10. 肉類如果未能確認係全瘦，就按一般中等肥瘦部位估算蛋白質同脂肪。',
     '11. 寧願保守、略微高估總熱量同脂肪，都唔好低估；但無論如何都要維持嚴格純 JSON 同七個欄位（food_name、portion、kcal、protein、fat、carbs、comment）。'
   ].join('\n');
+
+  /* ---------------- 系統提示：識圖專用（FOOD_SYSTEM + 硬性保守規則 12–15） ----------------
+     影相／揀相（analyzeFoodImage）一定用呢個常數，唔會被 FOOD_SYSTEM 或 CHAT_SYSTEM 蓋過。
+     第 12–15 條係硬性規定：
+       - 炒菜／煎炸／反光／醬汁／外賣 → 烹調油至少 15–20g 脂肪；
+       - 肉類未標明全瘦／去皮 → 中等偏高油脂，牛肉脂肪唔低於 35g；
+       - 回傳前自己核對 kcal >= protein*4 + carbs*4 + fat*9，偏低就上調 kcal 或 fat。 */
+  var FOOD_VISION_SYSTEM = FOOD_SYSTEM + '\n' + [
+    '12. 【識圖硬性規則】只要相片顯示炒菜、煎炸、明顯反光／油光、醬汁或芡汁，或者見到外賣盒／外賣餐具／外賣袋，就一定要當有烹調油：脂肪至少計 15–20g（下限用 15g，寧願高估都唔好低估）。',
+    '13. 【識圖硬性規則】肉類如果相片或用戶文字都未明確標明「全瘦」「瘦」「去皮」「lean」「skinless」，一律按中等偏高油脂估算；牛肉（牛扒／肥牛／牛腩／牛肉片／beef／steak）脂肪唔好低於 35g。',
+    '14. 【識圖硬性規則】回傳 JSON 之前必須自己核對：kcal 一定要 >= protein * 4 + carbs * 4 + fat * 9；如果 kcal 偏低，就上調 kcal 或者 fat（保持非負整數），令前後數字一致。',
+    '15. 以上第 12–14 條係硬性規定，凌駕於「寧願略微高估」呢個一般原則；但無論如何都要維持嚴格純 JSON 同七個欄位齊全（food_name、portion、kcal、protein、fat、carbs、comment）。'
+  ].join('\n');
+
+  /* 識圖 user 訊息尾嘅短提醒：萬一 Provider 忽略 system，都仲見到三條硬規則 */
+  var VISION_REMINDER = '（識圖硬規則提醒：炒菜／反光／醬汁／外賣最少計 15–20g 烹調油；牛肉未標明全瘦脂肪唔低於 35g；回傳前先核對 kcal >= protein*4 + carbs*4 + fat*9，偏低就上調 kcal 或 fat。）';
 
   /* ---------------- 系統提示：對話 ----------------
      語氣：禮貌、好奇、聰慧、帶少少書卷氣嘅少女；偶然俏皮調侃一下，但唔刻薄、
@@ -212,12 +229,38 @@
     return 'good';
   }
 
+  /* ---------------- 識圖後處理：保守下限（只會上調，唔會下調） ----------------
+     OIL_RE：炒菜／煎炸／醬汁／芡汁／油光反光／外賣 → 脂肪最少 15g（prompt 寫 15–20g，取下限）
+     BEEF_RE：牛肉類；LEAN_RE：明確標明全瘦／去皮 → 冇標明就脂肪最少 35g
+     文字來源＝AI 估嘅 food_name + 用戶自己打嘅附註（note） */
+  var OIL_RE = /炒|煎|炸|爆炒|乾煸|醬|芡|蠔油|滷|鹵|紅燒|油光|反光|外賣|外送|外帶|飯盒|餐盒|stir[\s-]?fr|fry|fried|wok|braised|glazed|saucy|takeaway|take-away|takeout|delivery|bento|lunchbox/i;
+  var BEEF_RE = /牛肉|牛扒|牛排|牛腩|肥牛|牛柳|牛粒|牛仔骨|牛小排|牛肋|牛舌|牛雜|牛展|牛筋|絞牛肉|beef|steak|brisket/i;
+  var LEAN_RE = /全瘦|瘦肉|去皮|lean|skinless|skinned|無皮/i;
+  var OIL_MIN_FAT = 15;    /* 識圖：有烹調油跡象 → 脂肪最少 15g */
+  var BEEF_MIN_FAT = 35;   /* 識圖：牛肉未標明全瘦 → 脂肪最少 35g */
+
+  function applyVisionFloors(name, note, values) {
+    var text = String(name || '') + ' ' + String(note || '');
+    if (OIL_RE.test(text)) values.fat = Math.max(values.fat, OIL_MIN_FAT);
+    if (BEEF_RE.test(text) && !LEAN_RE.test(text)) values.fat = Math.max(values.fat, BEEF_MIN_FAT);
+    return values;
+  }
+
+  /* 能量下限：kcal 唔可以低過四大營養加起上嚟嘅能量（protein*4 + carbs*4 + fat*9） */
+  function enforceEnergyFloor(kcal, protein, fat, carbs) {
+    var floor = protein * 4 + carbs * 4 + fat * 9;
+    return (kcal < floor) ? floor : kcal;
+  }
+
   /* 驗證四項營養數字（AI 回嚟嘅嘢一定要過濾與 clamp）
-     同時接受新欄位 food_name / portion 同舊欄位 name */
-  function normalize(raw) {
+     同時接受新欄位 food_name / portion 同舊欄位 name
+     opts = { vision: true, note: '用戶附註' }：有 vision 先做識圖脂肪下限；
+     能量下限（kcal >= protein*4 + carbs*4 + fat*9）兩條路都做 */
+  function normalize(raw, opts) {
     if (!raw || typeof raw !== 'object') return null;
     if (raw.error) return null;
 
+    var o = opts || {};
     var kcal = toInt(raw.kcal, NaN);
     if (!isFinite(kcal)) return null;
     var protein = toInt(raw.protein, 0);
@@ -229,15 +272,23 @@
     fat = Math.min(fat, 500);
     carbs = Math.min(carbs, 800);
 
-    var tagRaw = raw.tag;
-    var tag = (tagRaw === 'junk' || tagRaw === 'carbs' || tagRaw === 'good')
-      ? tagRaw : guessTag(kcal, protein, fat, carbs);
-
     var rawName = '';
     if (typeof raw.food_name === 'string' && raw.food_name.trim()) rawName = raw.food_name;
     else if (typeof raw.name === 'string' && raw.name.trim()) rawName = raw.name;
 
     var name = rawName.trim().slice(0, 60) || '未命名食物';
+
+    /* 後處理：先補識圖脂肪下限，再行能量下限，最後再 clamp 一次 */
+    if (o.vision) {
+      var floored = applyVisionFloors(name, o.note, { fat: fat });
+      fat = Math.min(floored.fat, 500);
+    }
+    kcal = Math.min(enforceEnergyFloor(kcal, protein, fat, carbs), 5000);
+
+    var tagRaw = raw.tag;
+    var tag = (tagRaw === 'junk' || tagRaw === 'carbs' || tagRaw === 'good')
+      ? tagRaw : guessTag(kcal, protein, fat, carbs);
+
     var portion = (typeof raw.portion === 'string') ? raw.portion.trim().slice(0, 60) : '';
     var comment = (typeof raw.comment === 'string' && raw.comment.trim())
       ? raw.comment.trim().slice(0, 160)
@@ -684,10 +735,11 @@
     });
   }
 
-  /* ---------------- 食物分析：把模型回覆變成嚴格 JSON ---------------- */
-  function finishFood(content, cfg) {
+  /* ---------------- 食物分析：把模型回覆變成嚴格 JSON ----------------
+     opts 會傳畀 normalize：識圖傳 { vision: true, note: 用戶附註 }，文字估算唔傳 */
+  function finishFood(content, cfg, opts) {
     var raw = extractJson(content);
-    var out = normalize(raw);
+    var out = normalize(raw, opts);
     if (!out) throw fail(cfg, notFoodMessage(raw, cfg), 0);
     return out;
   }
@@ -714,10 +766,13 @@
     });
   }
 
-  /* 圖片食物識別
+  /* 圖片食物識別（識圖唯一入口）
      input = { mime, base64, dataUrl, text, goals }；opts = { provider }
      Provider 預設用 visionProviderId()（'auto' 就跟主 Provider）
-     Model 用 visionModelOf(cfg)：Vision Model 留空 ＝ 沿用 Chat Model，照送 */
+     Model 用 visionModelOf(cfg)：Vision Model 留空 ＝ 沿用 Chat Model，照送
+     System Prompt 一定用 FOOD_VISION_SYSTEM（FOOD_SYSTEM + 第 12–15 條硬性規則），
+     唔會用 FOOD_SYSTEM／CHAT_SYSTEM；user 訊息尾再加 VISION_REMINDER 做雙重保險；
+     回覆再經 finishFood(..., { vision: true }) 做保守下限後處理 */
   function analyzeFoodImage(input, opts) {
     var o = opts || {};
     var inp = input || {};
@@ -732,16 +787,17 @@
       '請睇下面呢張相，估出相入面嘅食物、份量同四大營養素。'
     ];
     if (inp.text) lines.push('我嘅附註：' + inp.text);
+    lines.push(VISION_REMINDER);
 
     return execute(cfg, {
-      system: FOOD_SYSTEM,
+      system: FOOD_VISION_SYSTEM,
       messages: [{ role: 'user', text: lines.join('\n') }],
       images: [img],
       model: inp.model || visionModelOf(cfg),
       temperature: 0.3,
       maxTokens: FOOD_MAX_TOKENS
     }).then(function (content) {
-      return finishFood(content, cfg);
+      return finishFood(content, cfg, { vision: true, note: inp.text });
     });
   }
 
@@ -833,6 +889,8 @@
     PROVIDERS: PROVIDERS,
     PROVIDER_ORDER: PROVIDER_ORDER,
     FOOD_SYSTEM: FOOD_SYSTEM,
+    FOOD_VISION_SYSTEM: FOOD_VISION_SYSTEM,
+    VISION_REMINDER: VISION_REMINDER,
     CHAT_SYSTEM: CHAT_SYSTEM,
     VISION_HINT: VISION_HINT,
 
