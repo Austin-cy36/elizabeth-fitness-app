@@ -287,6 +287,38 @@
     if (item.comment) global.EBUI.toast(item.comment);
   }
 
+  /* 對外：加入一項食物（對話頁黃銅卡片「加入今日飲食」用）
+     parsed = { name, kcal, protein, fat, carbs, tag, comment }；src = 'ai' | 'offline' | 'manual'
+     寫入 elizabeth.diet.YYYY-MM-DD（預設今日）；如果畫面正顯示嗰日就即時重畫四項進度條 */
+  function addFood(parsed, src, dateKey) {
+    var p = parsed || {};
+    var key = dateKey || today();
+    var item = {
+      id: global.EBStorage.uid('food'),
+      name: p.name ? String(p.name).slice(0, 60) : '未命名食物',
+      kcal: toNum(p.kcal),
+      protein: toNum(p.protein),
+      fat: toNum(p.fat),
+      carbs: toNum(p.carbs),
+      tag: p.tag || '',
+      comment: p.comment || '',
+      time: timeNow(),
+      src: src || 'ai'
+    };
+
+    var stored = global.EBStorage.getDiet(key);
+    var list = stored ? stored.slice() : [];
+    list.push(item);
+    if (!global.EBStorage.saveDiet(list, key)) return null;
+    global.EBStorage.write('seeded', true);
+
+    if (state.dateKey === key) {
+      state.items = list;
+      render();
+    }
+    return item;
+  }
+
   function deleteItem(id) {
     var before = state.items.length;
     state.items = state.items.filter(function (it) { return it.id !== id; });
@@ -455,6 +487,7 @@
     load: load,
     setDate: function (key) { load(key); },
     refresh: function () { render(); },
+    addFood: addFood,
     totalsOf: totalsOf,
     todayTotals: function () { return totalsOf(today()); },
     state: function () { return state; }

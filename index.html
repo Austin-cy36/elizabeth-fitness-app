@@ -49,7 +49,12 @@
     <p class="offline-note" id="offline-note" hidden>未填 API Key：而家係離線模式。去右上角 ⚙ 填返，我會聰明好多。</p>
     <div class="chat-log" id="chat-log"></div>
     <div class="chat-chips" id="chat-chips"></div>
+    <div class="chat-preview" id="chat-preview" hidden></div>
     <div class="chat-bar">
+      <button class="attach-btn" id="chat-camera-btn" type="button" aria-label="影相畀 Elizabeth 睇" title="影相">相機</button>
+      <button class="attach-btn" id="chat-album-btn" type="button" aria-label="揀相畀 Elizabeth 睇" title="揀相">相簿</button>
+      <input id="chat-camera-input" type="file" accept="image/*" capture="environment" hidden>
+      <input id="chat-album-input" type="file" accept="image/*" hidden>
       <input class="chat-input" id="chat-input" type="text" placeholder="同 Elizabeth 講嘢…" autocomplete="off" enterkeyhint="send">
       <button class="send-btn" id="chat-send" type="button">傳送</button>
     </div>
@@ -232,15 +237,114 @@
     </div>
 
     <div class="field">
-      <label class="field-label" for="api-key-input">DeepSeek API Key</label>
-      <input class="field-input" id="api-key-input" type="password" placeholder="sk-…" autocomplete="off" spellcheck="false">
-      <p class="field-hint">只會存喺你呢部機嘅 localStorage（鍵名 elizabeth.settings），唔會上傳去其他地方。唔填都可以用，不過會變離線模式（用食物庫估算）。</p>
+      <label class="field-label" for="provider-active">主 Provider（對話 + 文字估算）</label>
+      <select class="field-input" id="provider-active">
+        <option value="deepseek">DeepSeek</option>
+        <option value="openai_compatible">OpenAI 相容（OpenRouter／SiliconFlow／自訂 Gateway）</option>
+        <option value="gemini">Google Gemini</option>
+        <option value="anthropic">Anthropic Claude</option>
+      </select>
+      <p class="field-hint">每個 Provider 嘅 Key 分開存喺呢部機嘅 localStorage（elizabeth.settings）；切換唔會清走其他 Key。切換下拉只係換畫面，撳「儲存」先生效。</p>
+    </div>
+
+    <div class="provider-panel" data-provider-panel="deepseek" hidden>
+      <div class="field">
+        <label class="field-label" for="deepseek-base-url">DeepSeek Base URL</label>
+        <input class="field-input" id="deepseek-base-url" type="text" data-p-field="baseUrl" placeholder="https://api.deepseek.com" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="field">
+        <label class="field-label" for="deepseek-api-key">DeepSeek API Key</label>
+        <input class="field-input" id="deepseek-api-key" type="password" data-p-field="apiKey" placeholder="sk-…" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="field-grid">
+        <label class="field-sub">
+          <span>Chat Model</span>
+          <input class="field-input" type="text" data-p-field="chatModel" placeholder="deepseek-chat" autocomplete="off" spellcheck="false">
+        </label>
+        <label class="field-sub">
+          <span>Vision Model</span>
+          <input class="field-input" type="text" data-p-field="visionModel" placeholder="留空＝沿用 Chat Model" autocomplete="off" spellcheck="false">
+        </label>
+      </div>
+      <p class="field-hint">DeepSeek 官方 chat 模型唔收圖片。留空 Vision Model 會照樣送圖（由 API 回 400 再提示）；有 Gateway 或 vision 模型就填落去。</p>
+    </div>
+
+    <div class="provider-panel" data-provider-panel="openai_compatible" hidden>
+      <div class="field">
+        <label class="field-label" for="openai-base-url">OpenAI 相容 Base URL</label>
+        <input class="field-input" id="openai-base-url" type="text" data-p-field="baseUrl" placeholder="https://api.openai.com/v1" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="field">
+        <label class="field-label" for="openai-api-key">OpenAI 相容 API Key</label>
+        <input class="field-input" id="openai-api-key" type="password" data-p-field="apiKey" placeholder="sk-…" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="field-grid">
+        <label class="field-sub">
+          <span>Chat Model</span>
+          <input class="field-input" type="text" data-p-field="chatModel" placeholder="gpt-4o-mini" autocomplete="off" spellcheck="false">
+        </label>
+        <label class="field-sub">
+          <span>Vision Model</span>
+          <input class="field-input" type="text" data-p-field="visionModel" placeholder="留空＝沿用 Chat Model" autocomplete="off" spellcheck="false">
+        </label>
+      </div>
+      <p class="field-hint">可以填 OpenRouter（https://openrouter.ai/api/v1）、SiliconFlow 或者自訂 Gateway；官方 api.openai.com 喺瀏覽器直連可能被 CORS 擋，填 Gateway URL 最穩。</p>
+    </div>
+
+    <div class="provider-panel" data-provider-panel="gemini" hidden>
+      <div class="field">
+        <label class="field-label" for="gemini-base-url">Gemini Base URL</label>
+        <input class="field-input" id="gemini-base-url" type="text" data-p-field="baseUrl" placeholder="https://generativelanguage.googleapis.com" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="field">
+        <label class="field-label" for="gemini-api-key">Gemini API Key</label>
+        <input class="field-input" id="gemini-api-key" type="password" data-p-field="apiKey" placeholder="AIza…" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="field-grid">
+        <label class="field-sub">
+          <span>Chat Model</span>
+          <input class="field-input" type="text" data-p-field="chatModel" placeholder="gemini-2.0-flash" autocomplete="off" spellcheck="false">
+        </label>
+        <label class="field-sub">
+          <span>Vision Model</span>
+          <input class="field-input" type="text" data-p-field="visionModel" placeholder="留空＝沿用 Chat Model" autocomplete="off" spellcheck="false">
+        </label>
+      </div>
+      <p class="field-hint">端點自動砌成 /v1beta/models/{model}:generateContent?key=…；有 Gateway／代理就改 Base URL。Gemini 本身支援睇圖，Vision Model 留空通常都OK。</p>
+    </div>
+
+    <div class="provider-panel" data-provider-panel="anthropic" hidden>
+      <div class="field">
+        <label class="field-label" for="anthropic-base-url">Anthropic Base URL</label>
+        <input class="field-input" id="anthropic-base-url" type="text" data-p-field="baseUrl" placeholder="https://api.anthropic.com" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="field">
+        <label class="field-label" for="anthropic-api-key">Anthropic API Key</label>
+        <input class="field-input" id="anthropic-api-key" type="password" data-p-field="apiKey" placeholder="sk-ant-…" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="field-grid">
+        <label class="field-sub">
+          <span>Chat Model</span>
+          <input class="field-input" type="text" data-p-field="chatModel" placeholder="claude-sonnet-4-5" autocomplete="off" spellcheck="false">
+        </label>
+        <label class="field-sub">
+          <span>Vision Model</span>
+          <input class="field-input" type="text" data-p-field="visionModel" placeholder="留空＝沿用 Chat Model" autocomplete="off" spellcheck="false">
+        </label>
+      </div>
+      <p class="field-hint">端點自動砌成 /v1/messages，並加 anthropic-dangerous-direct-browser-access: true 畀瀏覽器直連；如果官方封 CORS，填 Gateway Base URL。</p>
     </div>
 
     <div class="field">
-      <label class="field-label" for="model-input">模型</label>
-      <input class="field-input" id="model-input" type="text" value="deepseek-chat" autocomplete="off" spellcheck="false">
-      <p class="field-hint">一般用 deepseek-chat 就夠。</p>
+      <label class="field-label" for="provider-vision">Vision 專用 Provider 覆蓋（識圖）</label>
+      <select class="field-input" id="provider-vision">
+        <option value="auto">跟隨主 Provider</option>
+        <option value="deepseek">DeepSeek</option>
+        <option value="openai_compatible">OpenAI 相容（OpenRouter／SiliconFlow／自訂 Gateway）</option>
+        <option value="gemini">Google Gemini</option>
+        <option value="anthropic">Anthropic Claude</option>
+      </select>
+      <p class="field-hint">想主用 A 傾計、用 B 睇圖，就喺度揀 B（B 要自己填 Key 同 Model）。</p>
     </div>
 
     <div class="field">
@@ -270,7 +374,7 @@
 
     <div class="modal-actions">
       <button class="mini-btn" type="button" id="settings-test">測試連線</button>
-      <button class="mini-btn" type="button" id="settings-clear">清除 Key</button>
+      <button class="mini-btn" type="button" id="settings-clear">清除此 Provider Key</button>
       <button class="mini-btn primary" type="button" id="settings-save">儲存</button>
     </div>
   </div>

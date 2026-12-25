@@ -1980,3 +1980,205 @@ code {
   }
 }
 
+
+/* ============================================================
+   多 Provider 設定（黃銅風格延伸）
+   ============================================================ */
+.provider-panel {
+  margin: 0 0 13px;
+  padding: 11px 11px 2px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  background: rgba(14, 23, 41, 0.45);
+  box-shadow: inset 0 0 0 1px rgba(201, 162, 75, 0.08);
+}
+
+.provider-panel[hidden] { display: none; }
+
+.field-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+  margin-bottom: 13px;
+}
+
+.field-sub {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11.5px;
+  color: var(--parchment-dim);
+}
+
+select.field-input {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 28px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--brass) 50%),
+    linear-gradient(135deg, var(--brass) 50%, transparent 50%);
+  background-position: calc(100% - 15px) 55%, calc(100% - 10px) 55%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+}
+
+/* ============================================================
+   對話頁：影相／揀相 + 黃銅草稿卡 + 失敗重試掣
+   ============================================================ */
+.chat-preview {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 16px 0;
+}
+
+.chat-preview[hidden] { display: none; }
+
+.chat-preview img {
+  width: 46px;
+  height: 46px;
+  flex: none;
+  object-fit: cover;
+  border: 1px solid var(--brass-dim);
+  border-radius: 3px;
+  background: var(--navy-700);
+}
+
+.chat-preview-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--brass-hi);
+}
+
+.attach-btn {
+  flex: none;
+  min-width: 46px;
+  height: 42px;
+  padding: 0 9px;
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  color: var(--parchment);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: linear-gradient(180deg, rgba(38, 54, 79, 0.95), rgba(24, 36, 56, 0.95));
+  box-shadow: inset 0 1px 0 rgba(232, 209, 152, 0.12);
+  transition: filter 0.15s ease, transform 0.12s ease;
+}
+
+.attach-btn:active { transform: translateY(1px); filter: brightness(0.94); }
+
+.msg-photo {
+  display: block;
+  width: 168px;
+  max-width: 100%;
+  height: auto;
+  margin: 0 0 6px;
+  border: 1px solid var(--brass-dim);
+  border-radius: 3px;
+  background: var(--navy-700);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.msg.me .msg-photo { margin-left: auto; }
+
+.msg-bubble.fail {
+  color: #f0cfc9;
+  border-color: rgba(200, 86, 90, 0.55);
+  border-left-color: var(--burgundy-hi);
+  background: linear-gradient(180deg, rgba(155, 34, 38, 0.26), rgba(155, 34, 38, 0.14));
+}
+
+/* 黃銅草稿卡（識圖／估算結果，四項營養可改） */
+.draft-card {
+  margin-top: 8px;
+  padding: 10px 11px 11px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, rgba(30, 44, 66, 0.97), rgba(20, 31, 50, 0.97));
+  box-shadow: var(--frame);
+}
+
+.draft-card.added { border-color: var(--brass-dim); }
+
+.draft-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.draft-title {
+  font-family: var(--font-display);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  color: var(--brass-hi);
+}
+
+.draft-portion {
+  font-size: 11px;
+  color: var(--parchment-mute);
+  text-align: right;
+}
+
+.draft-name-field,
+.draft-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11px;
+  color: var(--parchment-dim);
+}
+
+.draft-name-field { margin-bottom: 8px; }
+
+.draft-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  margin-bottom: 8px;
+}
+
+.draft-card .field-input {
+  padding: 7px 9px;
+  font-size: 13px;
+}
+
+.draft-card .field-input:disabled {
+  color: var(--parchment-dim);
+  opacity: 0.85;
+}
+
+.draft-comment {
+  margin: 0 0 9px;
+  font-family: var(--font-serif);
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--parchment);
+}
+
+.draft-actions,
+.fail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.fail-actions { margin-top: 8px; }
+
+.draft-done {
+  padding: 7px 10px;
+  text-align: center;
+  font-size: 12px;
+  color: #bfe6ff;
+  border: 1px solid rgba(78, 168, 222, 0.5);
+  border-radius: 3px;
+  background: rgba(78, 168, 222, 0.12);
+}
+

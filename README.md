@@ -44,8 +44,8 @@ elizabeth-fitness-app/
 └── js/
     ├── storage.js      EBStorage     localStorage 讀寫（elizabeth.*）
     ├── elizabeth.js    Elizabeth     角色語錄 + 43 種離線食物庫 + 離線餐單建議
-    ├── api.js          EBAI          DeepSeek API（食物分析 / 對話 / 測連線）
-    ├── settings.js     Settings      設定彈窗（API Key、模型、四項營養目標）
+    ├── api.js          EBAI          多 Provider API（4 個 Adapter：DeepSeek / OpenAI 相容 / Gemini / Anthropic；文字食物分析、圖片識別、對話、測連線）
+    ├── settings.js     Settings      設定彈窗（主 Provider、Base URL／API Key／Chat Model／Vision Model、Vision 覆蓋、四項營養目標）
     ├── datebar.js      EBDate        日期切換（睇返過去日子，唔可以去未來）
     ├── exercises.js    EBExercises   48 個動作資料（胸 7 / 背 8 / 膊 8 / 手 8 / 腿臀核心 13 / 伸展 4）
     ├── guide.js        EBGuide       教學彈窗 + exercises/ 多格式媒體（mp4→gif→webp→jpg→png）／復古佔位框
@@ -84,7 +84,7 @@ Script 載入次序（`index.html` 底部，唔好亂改）：
    關閉教學彈窗時會自動暫停條片，並取消仲未載完嘅媒體。
 6. `.mp4` 唔會預先快取（冇寫入 `sw.js` 嘅 `PRECACHE`），亦唔經 Service Worker 攔截，
    直接交由瀏覽器處理（避免大檔佔 cache 同 iOS Range 請求問題）。
-7. 換過任何靜態檔記得改 `sw.js` 嘅 `CACHE_VERSION`（現時 `v7`）。
+7. 換過任何靜態檔記得改 `sw.js` 嘅 `CACHE_VERSION`（現時 `v9`）。
 
 ---
 
@@ -101,11 +101,20 @@ powershell -ExecutionPolicy Bypass -File icons\make-icons-from-image.ps1 -Source
 
 ---
 
-## 5. 填 DeepSeek API Key
+## 5. 填 API Key（多 Provider：DeepSeek / OpenAI 相容 / Gemini / Anthropic）
 
-對話頁右上角 ⚙ → 貼上 Key → 「測試連線」→「儲存」。
+對話頁右上角 ⚙ → 揀「主 Provider」（對話 + 文字估算）→ 填該 Provider 嘅
+Base URL／API Key／Chat Model／Vision Model → 「測試連線」→「儲存」。
 
 - Key 只存喺你部機嘅 localStorage（`elizabeth.settings`），程式碼內冇寫死任何 Key。
+- 4 個 Provider 各自一組設定，Key 分開存；切換下拉只係換畫面，撳「儲存」先生效，唔會清走其他 Key。
+- 「Vision 專用 Provider 覆蓋」：可以主用 A 傾計、用 B 睇圖（B 要自己填 Key）。
+- 影相／揀相：對話輸入列左邊「相機」「相簿」→ 自動壓縮（最長邊 ≤1024、JPEG 0.75）→
+  送出識圖 → 嚴格 JSON（`food_name / portion / kcal / protein / fat / carbs / comment`）
+  → 黃銅草稿卡（四項可改）→ 一鍵「加入今日飲食」。
+- Vision Model 留空＝沿用同一個 Provider 嘅 Chat Model，照樣送圖；真係唔收圖就由 API 回 400，
+  錯誤氣泡會顯示 Provider 名稱＋HTTP 狀態，並提供「改用文字估算」、「用其他有 Key 嘅 Provider 重試」、
+  「⚙ 設定 Key／Vision Model」。
 - 唔填都可以用：飲食分析會自動用食物庫估算（43 種），對話會用離線回覆。
 - API 出錯（401 / 402 / 429 / 斷網 / 逾時）時會自動退回離線方案，App 唔會壞。
 
@@ -115,7 +124,7 @@ powershell -ExecutionPolicy Bypass -File icons\make-icons-from-image.ps1 -Source
 
 | 鍵 | 內容 |
 | --- | --- |
-| `elizabeth.settings` | `{ apiKey, model }` |
+| `elizabeth.settings` | `{ activeProvider, visionProvider, providers: { deepseek / openai_compatible / gemini / anthropic: { baseUrl, apiKey, chatModel, visionModel } } }`（舊 `{ apiKey, model }` 會自動遷移成 deepseek 一組） |
 | `elizabeth.goals` | `{ kcal, protein, fat, carbs }`（預設 1800 / 120 / 55 / 200） |
 | `elizabeth.diet.YYYY-MM-DD` | 當日飲食紀錄陣列 |
 | `elizabeth.workout.YYYY-MM-DD` | 當日訓練計畫（含自選動作） |

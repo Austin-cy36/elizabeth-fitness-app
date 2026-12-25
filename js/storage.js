@@ -92,26 +92,114 @@
     return next;
   }
 
-  /* ---------------- 設定（API Key / 模型） ----------------
-     Key 只係存在用戶自己部機嘅 localStorage，程式碼內唔會寫死。 */
-  var DEFAULT_MODEL = 'deepseek-chat';
+  /* ---------------- 設定（多 Provider API Key / 模型） ----------------
+     Key 只係存在用戶自己部機嘅 localStorage，程式碼內唔會寫死。
+     全部存喺一個鍵 elizabeth.settings：
+     {
+       activeProvider: 'deepseek',           // 主 Provider（對話 + 文字估算）
+       visionProvider: 'auto',               // 'auto' = 跟隨主 Provider；或指定某個 Provider 做識圖
+       providers: {
+         deepseek:          { baseUrl, apiKey, chatModel, visionModel },
+         openai_compatible: { baseUrl, apiKey, chatModel, visionModel },
+         gemini:            { baseUrl, apiKey, chatModel, visionModel },
+         anthropic:         { baseUrl, apiKey, chatModel, visionModel }
+       }
+     }
+     舊格式 { apiKey, model } 會自動遷移成 deepseek 一組，其他 Provider 留空。 */
+  var PROVIDER_IDS = ['deepseek', 'openai_compatible', 'gemini', 'anthropic'];
+  var DEFAULT_PROVIDER = 'deepseek';
+  var PROVIDER_DEFAULTS = {
+    deepseek: { baseUrl: 'https://api.deepseek.com', chatModel: 'deepseek-chat', visionModel: '' },
+    openai_compatible: { baseUrl: 'https://api.openai.com/v1', chatModel: 'gpt-4o-mini', visionModel: '' },
+    gemini: { baseUrl: 'https://generativelanguage.googleapis.com', chatModel: 'gemini-2.0-flash', visionModel: '' },
+    anthropic: { baseUrl: 'https://api.anthropic.com', chatModel: 'claude-sonnet-4-5', visionModel: '' }
+  };
+
+  function isProviderId(id) {
+    return typeof id === 'string' && PROVIDER_IDS.indexOf(id) !== -1;
+  }
+
+  function normalizeProvider(id, raw) {
+    var def = PROVIDER_DEFAULTS[id] || { baseUrl: '', chatModel: '', visionModel: '' };
+    var p = (raw && typeof raw === 'object') ? raw : {};
+    var baseUrl = typeof p.baseUrl === 'string' ? p.baseUrl.trim() : '';
+    var chatModel = typeof p.chatModel === 'string' ? p.chatModel.trim() : '';
+    return {
+      baseUrl: baseUrl || def.baseUrl || '',
+      apiKey: typeof p.apiKey === 'string' ? p.apiKey.trim() : '',
+      chatModel: chatModel || def.chatModel || '',
+      visionModel: typeof p.visionModel === 'string' ? p.visionModel.trim() : ''
+    };
+  }
 
   function getSettings() {
     var s = read('settings', null);
     if (!s || typeof s !== 'object') s = {};
-    var apiKey = typeof s.apiKey === 'string' ? s.apiKey.trim() : '';
-    var model = typeof s.model === 'string' && s.model.trim() ? s.model.trim() : DEFAULT_MODEL;
-    return { apiKey: apiKey, model: model };
+
+    var rawProviders = (s.providers && typeof s.providers === 'object') ? s.providers : null;
+    var activeProvider = isProviderId(s.activeProvider) ? s.activeProvider : DEFAULT_PROVIDER;
+    var visionProvider = (s.visionProvider === 'auto' || isProviderId(s.visionProvider))
+      ? s.visionProvider : 'auto';
+
+    var providers = {};
+    PROVIDER_IDS.forEach(function (id) {
+      providers[id] = normalizeProvider(id, rawProviders ? rawProviders[id] : null);
+    });
+
+    /* 舊格式遷移：以前只有 { apiKey, model } → 當係 DeepSeek 一組 */
+    var legacyKey = typeof s.apiKey === 'string' ? s.apiKey.trim() : '';
+    var legacyModel = typeof s.model === 'string' ? s.model.trim() : '';
+    if (!rawProviders && (legacyKey || legacyModel)) {
+      if (legacyKey) providers.deepseek.apiKey = legacyKey;
+      if (legacyModel) providers.deepseek.chatModel = legacyModel;
+      write('settings', {
+        activeProvider: activeProvider,
+        visionProvider: visionProvider,
+        providers: providers
+      });
+    }
+
+    var active = providers[activeProvider];
+    return {
+      activeProvider: activeProvider,
+      visionProvider: visionProvider,
+      providers: providers,
+      /* 向後兼容（舊程式碼用 apiKey / model）＝ 主 Provider 嘅 Key 同 Chat Model */
+      apiKey: active.apiKey,
+      model: active.chatModel
+    };
   }
 
+  function saveProviders(providers, activeProvider, visionProvider) {
+    var cur = getSettings();
+    var nextProviders = {};
+    PROVIDER_IDS.forEach(function (id) {
+      var raw = providers ? providers[id] : (cur.providers ? cur.providers[id] : null);
+      nextProviders[id] = normalizeProvider(id, raw);
+    });
+    var active = isProviderId(activeProvider) ? activeProvider : cur.activeProvider;
+    var vision = (visionProvider === 'auto' || isProviderId(visionProvider))
+      ? visionProvider : cur.visionProvider;
+    write('settings', {
+      activeProvider: active,
+      visionProvider: vision,
+      providers: nextProviders
+    });
+    return getSettings();
+  }
+
+  /* 舊介面：saveSettings({ apiKey, model }) 會寫入「主 Provider」 */
   function saveSettings(next) {
     var cur = getSettings();
-    var merged = {
-      apiKey: next && typeof next.apiKey === 'string' ? next.apiKey.trim() : cur.apiKey,
-      model: next && typeof next.model === 'string' && next.model.trim() ? next.model.trim() : cur.model
-    };
-    write('settings', merged);
-    return merged;
+    var providers = {};
+    PROVIDER_IDS.forEach(function (id) {
+      providers[id] = normalizeProvider(id, cur.providers[id]);
+    });
+    var activeId = (next && isProviderId(next.activeProvider)) ? next.activeProvider : cur.activeProvider;
+    var target = providers[activeId];
+    if (next && typeof next.apiKey === 'string') target.apiKey = next.apiKey.trim();
+    if (next && typeof next.model === 'string' && next.model.trim()) target.chatModel = next.model.trim();
+    return saveProviders(providers, activeId, cur.visionProvider);
   }
 
   global.EBStorage = {
@@ -126,6 +214,14 @@
     saveGoals: saveGoals,
     getSettings: getSettings,
     saveSettings: saveSettings,
+
+    /* 多 Provider 設定 */
+    PROVIDER_IDS: PROVIDER_IDS,
+    PROVIDER_DEFAULTS: PROVIDER_DEFAULTS,
+    saveProviders: saveProviders,
+    getProviders: function () { return getSettings().providers; },
+    getActiveProvider: function () { return getSettings().activeProvider; },
+    getVisionProvider: function () { return getSettings().visionProvider; },
 
     /* 飲食：每日一個陣列 */
     getDiet: function (dateKey) {
